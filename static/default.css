@@ -1,0 +1,559 @@
+/* ══ 面板根容器 ══ */
+#mrm-panel {
+    --mrm-bg-root: #3e3e44;
+    --mrm-bg-band: #36363c;
+    --mrm-bg-card: #3a3a42;
+    --mrm-bg-soft: #44444c;
+    --mrm-bg-hover: #505058;
+    --mrm-border: #505058;
+    --mrm-border-soft: #4a4a52;
+    --mrm-text: #ebebf0;
+    --mrm-text-muted: #c4c8d6;
+    --mrm-text-dim: #9fa4b5;
+    --mrm-panel-pad-x: 10px;
+    --mrm-section-body-pad-x: 12px;
+    /* 表单项：相对标签右侧内容区，控件宽度减 80px 并靠右贴边；尾随双按钮预留宽度 */
+    --mrm-field-right-inset: 80px;
+    --mrm-input-trailing-2btns: 154px;
+    --mrm-input-trailing-1btn: 78px;
+    --color-normal-contrast: #e8eaf0;
+    --color-normal-contrast-weaker: #c4c8d6;
+    --color-focus-contrast: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--mrm-text);
+    background: var(--mrm-bg-root);
+}
+
+/* 顶部标题栏 */
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--mrm-border);
+    background: var(--mrm-bg-band);
+    flex-shrink: 0;
+}
+.panel-header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+}
+.panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fafafc;
+    letter-spacing: 0.3px;
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.22), 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+.panel-version {
+    font-size: 11px;
+    color: var(--mrm-text-dim);
+}
+
+/* 状态提示 */
+.status-msg {
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    min-width: 130px;
+    text-align: right;
+    transition: opacity 0.3s;
+}
+.status-msg.success { color: #4caf50; }
+.status-msg.error   { color: #f44336; }
+.status-msg.info    { color: #64b5f6; }
+
+/* 滚动内容 */
+.panel-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 6px;
+    padding-left: var(--mrm-panel-pad-x);
+    padding-right: var(--mrm-panel-pad-x);
+    box-sizing: border-box;
+}
+
+/* 分区 */
+#mrm-panel .mrm-section {
+    margin-bottom: 2px;
+    box-shadow: inset 3px 0 0 #e89420;
+    color: var(--color-normal-contrast, var(--mrm-text));
+}
+
+#mrm-panel .mrm-section > :not(summary) {
+    padding-left: var(--mrm-section-body-pad-x);
+    padding-right: 8px;
+    box-sizing: border-box;
+}
+
+.mrm-section-summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mrm-section-title, #f5a524);
+    border-bottom: 1px solid var(--mrm-border-soft);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-shadow: 0 0 14px rgba(245, 165, 36, 0.52), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.mrm-section-summary::-webkit-details-marker { display: none; }
+.mrm-section-summary::marker { content: ''; }
+.mrm-section-summary::before {
+    content: '▶';
+    display: inline-block;
+    font-size: 9px;
+    line-height: 1;
+    color: var(--mrm-section-title, #f5a524);
+    flex-shrink: 0;
+    width: 12px;
+    text-align: center;
+}
+.mrm-section[open] > .mrm-section-summary::before { content: '▼'; }
+.mrm-section[open] > .mrm-section-summary { margin-bottom: 5px; }
+
+/* Cocos 2.x: ui-label 不可用 slot，改用 .mrm-prop-row-flex + span 布局 */
+.mrm-prop-row-flex {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+.mrm-prop-row-flex--stack {
+    flex-direction: column;
+    align-items: flex-start;
+}
+.mrm-prop-row-label {
+    flex: 0 0 110px;
+    min-width: 90px;
+    max-width: 140px;
+    font-size: 12px;
+    color: var(--color-normal-contrast-weaker, var(--mrm-text-muted));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.mrm-prop-row-flex--stack .mrm-prop-row-label {
+    flex: none;
+    max-width: none;
+    margin-bottom: 2px;
+}
+.mrm-prop-row-content {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.mrm-prop-row-flex--stack .mrm-prop-row-content {
+    width: 100%;
+}
+
+/*
+ * 单行表单项（非 glob 多行、非「目标目录」整行）：ui-select / ui-input / ui-num-input
+ * 宽度 = 内容区 − 80px，右缘与内容区贴齐。
+ */
+#mrm-panel .mrm-prop-row-flex:not(.mrm-filter-glob-row):not(.mrm-target-dir-row) > .mrm-prop-row-content:not(.row-flex) {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 0;
+}
+#mrm-panel .mrm-prop-row-flex:not(.mrm-filter-glob-row):not(.mrm-target-dir-row) > .mrm-prop-row-content:not(.row-flex) > ui-select,
+#mrm-panel .mrm-prop-row-flex:not(.mrm-filter-glob-row):not(.mrm-target-dir-row) > .mrm-prop-row-content:not(.row-flex) > ui-input,
+#mrm-panel .mrm-prop-row-flex:not(.mrm-filter-glob-row):not(.mrm-target-dir-row) > .mrm-prop-row-content:not(.row-flex) > ui-num-input {
+    display: block;
+    width: calc(100% - var(--mrm-field-right-inset));
+    max-width: calc(100% - var(--mrm-field-right-inset));
+    flex: 0 0 auto;
+    box-sizing: border-box;
+}
+
+/* 输入 + 尾随按钮：整组靠右；输入区宽度与上式一致（为双按钮预留 --mrm-input-trailing-2btns，单按钮行略宽可接受） */
+#mrm-panel .mrm-prop-row-flex:not(.mrm-filter-glob-row):not(.mrm-target-dir-row) > .mrm-prop-row-content.row-flex {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+    box-sizing: border-box;
+}
+#mrm-panel .mrm-prop-row-flex:not(.mrm-target-dir-row):not(.mrm-path-target-row) > .mrm-prop-row-content.row-flex > ui-input.grow {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: calc(100% - var(--mrm-field-right-inset) - var(--mrm-input-trailing-2btns));
+    width: auto;
+    box-sizing: border-box;
+}
+/* ③ UUID / ④ MD5「目标路径」：与通用「目标目录」相同 wrap + flex-start，宽度在通用双按钮行基础上再加 130px */
+#mrm-panel .mrm-path-target-row .mrm-prop-row-content.row-flex {
+    justify-content: flex-start !important;
+}
+#mrm-panel .mrm-path-target-row .mrm-path-target-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: calc(100% - var(--mrm-field-right-inset) - var(--mrm-input-trailing-2btns) + 130px);
+    direction: ltr;
+    text-align: left;
+}
+#mrm-panel .mrm-path-target-wrap ui-input#uuid-target.grow,
+#mrm-panel .mrm-path-target-wrap ui-input#md5-target.grow {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    flex: none;
+    box-sizing: border-box;
+}
+#mrm-panel .mrm-prop-row-flex:not(.mrm-target-dir-row) > .mrm-prop-row-content.row-flex.mrm-inline-field-1btn > ui-input.grow {
+    max-width: calc(100% - var(--mrm-field-right-inset) - var(--mrm-input-trailing-1btn));
+}
+
+/* 目标目录：与 3.x 一致，标签 + 输入 + 按钮单行紧凑排列 */
+.mrm-target-dir-row {
+    align-items: center;
+}
+.mrm-target-dir-row .mrm-prop-row-label {
+    flex: 0 0 auto;
+    min-width: 4.5em;
+    max-width: none;
+    width: auto;
+}
+/* 链式 + !important：压过编辑器对部分 .row-flex / input 的全局规则 */
+#mrm-panel .mrm-target-dir-row .mrm-target-dir-content.row-flex {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 8px;
+    position: relative;
+}
+#mrm-panel .mrm-target-dir-content ui-button.btn {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+}
+
+/*
+ * 目标目录：原生 input（避免 2.x ui-input Shadow 内不显示 value）。
+ * 用 .mrm-common-dir-wrap 做 flex 子项并限制 max-width；input 设 width:100%，避免在 Creator/Electron 下「flex 直接子级为 input」时文本视觉靠中/靠右。
+ */
+#mrm-panel .mrm-target-dir-row .mrm-target-dir-content > .mrm-common-dir-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: calc(100% - var(--mrm-field-right-inset) - var(--mrm-input-trailing-2btns) + 50px);
+    position: relative;
+    z-index: 0;
+    direction: ltr;
+    text-align: left;
+}
+#mrm-panel .mrm-target-dir-content .mrm-common-dir-wrap input#common-dir.mrm-common-dir-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 2px 6px;
+    margin: 0;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--color-normal-contrast, var(--mrm-text));
+    background: var(--mrm-bg-soft, #44444c);
+    /* 与 #mrm-panel ui-select 一致：默认即蓝框，表示主路径输入 */
+    border: 1px solid #5b8dd9;
+    border-radius: 3px;
+    outline: none;
+    text-align: start !important;
+    direction: ltr !important;
+    unicode-bidi: plaintext;
+    overflow: hidden;
+    /* clip：配合 JS 将 scrollLeft 滚到末尾，显示路径最右段；ellipsis 会固定成「头+…」 */
+    text-overflow: clip;
+    -webkit-appearance: textfield;
+    appearance: textfield;
+}
+#mrm-panel .mrm-target-dir-content .mrm-common-dir-wrap input#common-dir.mrm-common-dir-input::placeholder {
+    color: var(--color-normal-contrast-weaker, #a8aec0);
+    opacity: 1;
+    text-align: start;
+}
+#mrm-panel .mrm-target-dir-content .mrm-common-dir-wrap input#common-dir.mrm-common-dir-input:focus {
+    border-color: #7aaeff;
+    box-shadow: 0 0 0 1px rgba(91, 141, 217, 0.35);
+}
+
+/*
+ * 路径 glob / 跳过后缀：与其它表单项一致，内容区 flex 占满标签右侧，textarea 宽 calc(100% − 80px) 靠右贴边。
+ * 与 default.html 内联 <style> 双保险；宽度用 --mrm-field-right-inset。
+ */
+#mrm-panel .mrm-prop-row-flex.mrm-filter-glob-row {
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    gap: 6px;
+    margin: 2px 0;
+    min-width: 0;
+}
+#mrm-panel .mrm-filter-glob-row .mrm-prop-row-label {
+    flex: 0 0 110px;
+    min-width: 90px;
+    max-width: 140px;
+    padding-top: 6px;
+    align-self: flex-start;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-normal-contrast, var(--mrm-text));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#mrm-panel .mrm-filter-glob-row .mrm-prop-row-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    box-sizing: border-box;
+    align-self: flex-start;
+}
+#mrm-panel .mrm-filter-glob-row .mrm-prop-row-content .mrm-filter-textarea {
+    display: block;
+    width: calc(100% - var(--mrm-field-right-inset));
+    max-width: calc(100% - var(--mrm-field-right-inset));
+    box-sizing: border-box;
+}
+
+/* 下拉框：常驻蓝边框 */
+#mrm-panel ui-select {
+    color: var(--color-normal-contrast, var(--mrm-text));
+    border: 1px solid #5b8dd9;
+    border-radius: 4px;
+    box-sizing: border-box;
+    width: 100%;
+}
+#mrm-panel ui-input,
+#mrm-panel ui-num-input,
+#mrm-panel ui-checkbox {
+    color: var(--color-normal-contrast, var(--mrm-text));
+}
+#mrm-panel ui-input {
+    width: 100%;
+    min-width: 0;
+}
+
+/* 横向行（checkbox、scan 选项等） */
+.row-flex {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin: 5px 0;
+    width: 100%;
+    min-width: 0;
+}
+.row-flex .grow { flex: 1 1 auto; min-width: 0; }
+.row-flex .row-label {
+    flex: 1 1 0;
+    color: var(--color-normal-contrast-weaker, var(--mrm-text-muted));
+    font-size: 13px;
+}
+
+.mrm-skip-ext-row {
+    justify-content: space-between;
+}
+.mrm-skip-ext-row .row-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.mrm-skip-ext-row ui-checkbox {
+    flex-shrink: 0;
+}
+
+/* section-tip */
+.section-tip {
+    font-size: 11px;
+    color: #ff8a8a;
+    padding: 4px 0 3px;
+    line-height: 1.55;
+}
+.section-tip code {
+    font-family: monospace;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 0 3px;
+    border-radius: 2px;
+    font-size: 10.5px;
+    color: #ffd4b8;
+}
+
+/* callout */
+.callout {
+    margin: 5px 0;
+    padding: 7px 10px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    line-height: 1.55;
+}
+.callout strong { font-weight: 600; }
+.callout code {
+    font-family: monospace;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 0 3px;
+    border-radius: 2px;
+    font-size: 11px;
+}
+.callout-warn {
+    background: rgba(120, 40, 40, 0.28);
+    border-left: 3px solid #e85555;
+    color: #ffb4a8;
+}
+.callout-info {
+    background: rgba(30, 60, 100, 0.28);
+    border-left: 3px solid #5b8dd9;
+    color: #b8daf8;
+}
+
+.prop-divider {
+    height: 1px;
+    background: var(--mrm-border-soft);
+    margin: 6px 4px;
+    opacity: 0.6;
+}
+
+/* 参数子面板 */
+.rn-params {
+    margin: 4px 0 2px;
+    padding: 4px 6px;
+    border-left: 2px solid rgba(245, 165, 36, 0.35);
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.02);
+}
+.rn-params.hidden { display: none; }
+
+/* 按钮 */
+.btn {
+    padding: 5px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--mrm-border);
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+    background: var(--mrm-bg-soft);
+    color: #f0f0f5;
+}
+.btn:hover {
+    background: var(--mrm-bg-hover);
+    color: #fff;
+}
+.btn:active {
+    transform: translateY(1px);
+}
+.btn-primary {
+    background: #3d5fa0;
+    color: #fff;
+    border-color: #5b8dd9;
+    font-weight: 600;
+    min-width: 120px;
+}
+.btn-primary:hover {
+    background: #5b8dd9;
+    border-color: #7aaeff;
+}
+.btn-mini {
+    padding: 3px 10px;
+    font-size: 12px;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.action-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 8px 0 4px;
+}
+
+/* 预览框 / 结果框 */
+.preview-box, .result-box {
+    margin: 4px 0 2px;
+    padding: 6px 10px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--mrm-border);
+    border-radius: 4px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11.5px;
+    color: #c8f5c0;
+    line-height: 1.5;
+    max-height: 260px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+.preview-box.hidden { display: none; }
+.result-box .ok    { color: #8de28d; }
+.result-box .err   { color: #ff8a8a; }
+.result-box .info  { color: #8acfff; }
+
+/* 与 3.x static/default.css .mrm-filter-textarea 逐行对齐 */
+#mrm-panel textarea.mrm-filter-textarea,
+.mrm-filter-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 2.8em;
+    resize: vertical;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 6px 8px;
+    color: var(--mrm-text);
+    background: var(--mrm-bg-soft);
+    border: 1px solid var(--mrm-border);
+    border-radius: 3px;
+}
+#mrm-panel textarea.mrm-filter-textarea::placeholder,
+.mrm-filter-textarea::placeholder {
+    color: var(--mrm-text-dim);
+}
+
+.hidden { display: none !important; }
+
+/* 主盐模式：勾选「随机 hex」时「构建随机数」标签与手动输入框灰化（见 syncBuildNonceHexMuted） */
+#uuid-salt-nonce-label.mrm-control-muted,
+ui-input#uuid-salt-nonce.mrm-control-muted {
+    opacity: 0.45;
+    filter: grayscale(0.2);
+}
+
+/* 底部 */
+.panel-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 14px;
+    border-top: 1px solid var(--mrm-border);
+    background: var(--mrm-bg-band);
+    flex-shrink: 0;
+}
+.footer-info {
+    font-size: 11px;
+    color: var(--mrm-text-dim);
+}

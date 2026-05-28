@@ -1,0 +1,418 @@
+<div id="mrm-panel">
+    <!--
+      glob 多行区布局：内联与 default.css 双保险；与单行表单项同宽（calc(100% − --mrm-field-right-inset)）、内容区 flex 占满标签右侧并靠右贴边。
+    -->
+    <style type="text/css">
+        #mrm-panel .mrm-prop-row-flex.mrm-filter-glob-row {
+            justify-content: flex-start;
+            align-items: flex-start;
+        }
+        #mrm-panel .mrm-filter-glob-row .mrm-prop-row-content {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            justify-content: flex-end;
+            align-items: flex-start;
+            box-sizing: border-box;
+        }
+        #mrm-panel .mrm-filter-glob-row .mrm-prop-row-content .mrm-filter-textarea {
+            width: calc(100% - var(--mrm-field-right-inset));
+            max-width: calc(100% - var(--mrm-field-right-inset));
+            box-sizing: border-box;
+        }
+        /* 目标目录：flex 由外层 .mrm-common-dir-wrap 承担，input 宽度 100%，避免编辑器里 flex 子 input 文本不贴左 */
+        #mrm-panel .mrm-target-dir-row .mrm-target-dir-content.row-flex {
+            justify-content: flex-start !important;
+        }
+        #mrm-panel .mrm-target-dir-row .mrm-target-dir-content > .mrm-common-dir-wrap {
+            direction: ltr !important;
+            text-align: left !important;
+        }
+        #mrm-panel .mrm-common-dir-wrap input#common-dir.mrm-common-dir-input {
+            text-align: start !important;
+            direction: ltr !important;
+            unicode-bidi: plaintext;
+            border: 1px solid #5b8dd9 !important;
+        }
+        #mrm-panel .mrm-path-target-row .mrm-prop-row-content.row-flex {
+            justify-content: flex-start !important;
+        }
+    </style>
+
+    <!-- 顶部标题栏 -->
+    <div class="panel-header">
+        <div class="panel-header-left">
+            <span class="panel-title" id="panel-title">动态资源修改器</span>
+            <span class="panel-version" id="panel-version">v3.3.1</span>
+        </div>
+        <span id="status-msg" class="status-msg"></span>
+    </div>
+
+    <!-- 可滚动内容 -->
+    <div class="panel-body">
+
+        <!-- ══ 通用设置 ═══════════════════════════════════════════════ -->
+        <details class="mrm-section" open style="--mrm-section-title:#5b8dd9">
+            <summary class="mrm-section-summary" data-mrm="common.summary">通用设置</summary>
+            <div class="section-tip" data-mrm="common.tipDefault" data-mrm-html>默认目录为当前项目的 <code>assets</code>（面板内显示<strong>绝对路径</strong>），可点击「选择目录」修改。所有操作均以此目录为根。</div>
+
+            <div class="mrm-prop-row-flex mrm-target-dir-row">
+                <span class="mrm-prop-row-label" data-mrm="common.labelTarget" data-mrm-title="common.ttTarget">目标目录</span>
+                <div class="mrm-prop-row-content row-flex mrm-target-dir-content">
+                    <div class="mrm-common-dir-wrap">
+                        <input type="text" id="common-dir" class="mrm-common-dir-input" spellcheck="false" autocomplete="off" data-mrm-ph="common.phTarget" />
+                    </div>
+                    <!-- 2.x：部分环境下原生 <button> 点击不可靠；改用 ui-button 并监听 confirm（同 cocos-resouce-encrypt_2x） -->
+                    <ui-button class="btn btn-mini" id="btn-pick-common-dir" data-mrm="common.btnPick">选择目录</ui-button>
+                    <ui-button class="btn btn-mini" id="btn-reset-common-dir" data-mrm="common.btnReset">重置</ui-button>
+                </div>
+            </div>
+
+            <div class="section-tip" data-mrm="common.pathFilter" data-mrm-html><strong>路径过滤</strong>（与 confuse-co 的包含/排除 glob 一致）：路径均相对「① 批量改名」的目标目录，或「③ 修改 UUID」所选目录。勾选<strong>按后缀排除</strong>且列表<strong>留空</strong>时，使用内置默认：ts / js / json 及其 <code>.meta</code>（含 <code>ts.meta</code> 等），避免误动脚本与配表。</div>
+
+            <div class="mrm-prop-row-flex mrm-filter-glob-row">
+                <span class="mrm-prop-row-label" data-mrm="common.labelPathIn" data-mrm-title="common.ttPathIn">路径包含 glob</span>
+                <div class="mrm-prop-row-content">
+                    <textarea id="mrm-path-include" class="mrm-filter-textarea" rows="2" placeholder="例：textures/**" data-mrm-ph="common.phPathIn"></textarea>
+                </div>
+            </div>
+            <div class="mrm-prop-row-flex mrm-filter-glob-row">
+                <span class="mrm-prop-row-label" data-mrm="common.labelPathEx" data-mrm-title="common.ttPathEx">路径排除 glob</span>
+                <div class="mrm-prop-row-content">
+                    <textarea id="mrm-path-exclude" class="mrm-filter-textarea" rows="2" placeholder="例：**/temp/**" data-mrm-ph="common.phPathEx"></textarea>
+                </div>
+            </div>
+            <div class="row-flex mrm-skip-ext-row">
+                <span class="row-label" data-mrm="common.labelSkipExt" data-mrm-title="common.titleSkipExt">按后缀排除（脚本/表格等）</span>
+                <ui-checkbox id="mrm-skip-ext-enabled" value="true" checked></ui-checkbox>
+            </div>
+            <div class="mrm-prop-row-flex mrm-filter-glob-row">
+                <span class="mrm-prop-row-label" data-mrm="common.labelSkipList" data-mrm-title="common.ttSkipList">跳过后缀列表</span>
+                <div class="mrm-prop-row-content">
+                    <textarea id="mrm-path-skip-ext" class="mrm-filter-textarea" rows="2" placeholder="留空=默认 ts, ts.meta, js, json…" data-mrm-ph="common.phSkipList"></textarea>
+                </div>
+            </div>
+        </details>
+
+        <!-- ══ 1. 批量改名 ════════════════════════════════════════════ -->
+        <details class="mrm-section" open style="--mrm-section-title:#f5a524">
+            <summary class="mrm-section-summary" data-mrm="rename.summary">① 批量修改资源名称</summary>
+            <div id="mrm-rename-tip" class="section-tip" data-mrm="rename.tip" data-mrm-html>重命名时会自动跟随同名 <code>.meta</code> 文件迁移，避免丢 UUID。操作前请先「预览」。</div>
+
+            <div class="mrm-prop-row-flex">
+                <span class="mrm-prop-row-label" data-mrm="rename.labelMode">改名模式</span>
+                <div class="mrm-prop-row-content">
+                    <ui-select id="rn-mode">
+                        <option value="replace" data-mrm="rename.modes.replace">🔁 查找替换</option>
+                        <option value="prefix" data-mrm="rename.modes.prefix">➕ 添加前缀</option>
+                        <option value="suffix" data-mrm="rename.modes.suffix">➕ 添加后缀</option>
+                        <option value="sequence" data-mrm="rename.modes.sequence">🔢 顺序编号</option>
+                        <option value="regex" data-mrm="rename.modes.regex">🧩 正则替换</option>
+                    </ui-select>
+                </div>
+            </div>
+
+            <div class="rn-params" data-mode="replace">
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.find">查找</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="rn-replace-from" data-mrm-ph="rename.phFind"></ui-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.to">替换为</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="rn-replace-to" data-mrm-ph="rename.phTo"></ui-input>
+                    </div>
+                </div>
+                <div class="row-flex">
+                    <span class="row-label" data-mrm="rename.ignoreCase">忽略大小写</span>
+                    <ui-checkbox id="rn-replace-ignore-case"></ui-checkbox>
+                </div>
+            </div>
+
+            <div class="rn-params hidden" data-mode="prefix">
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.prefix">前缀内容</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="rn-prefix-text" data-mrm-ph="rename.phPrefix"></ui-input>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rn-params hidden" data-mode="suffix">
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.suffix">后缀内容</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="rn-suffix-text" data-mrm-ph="rename.phSuffix"></ui-input>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rn-params hidden" data-mode="sequence">
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.base">基础名</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="rn-seq-base" value="asset_" data-mrm-ph="rename.phSeqBase"></ui-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.start">起始编号</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-num-input id="rn-seq-start" value="1" step="1"></ui-num-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.pad">编号位数</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-num-input id="rn-seq-pad" value="3" min="1" max="8" step="1"></ui-num-input>
+                    </div>
+                </div>
+                <div class="row-flex">
+                    <span class="row-label" data-mrm="rename.keepName">保留原名</span>
+                    <ui-checkbox id="rn-seq-keep"></ui-checkbox>
+                </div>
+            </div>
+
+            <div class="rn-params hidden" data-mode="regex">
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.regPattern">正则表达式</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="rn-regex-pattern" data-mrm-ph="rename.phReg"></ui-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.regFlags">flags</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="rn-regex-flags" data-mrm-ph="rename.phFlags"></ui-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="rename.regReplace">替换为</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="rn-regex-replace" data-mrm-ph="rename.phRegSub"></ui-input>
+                    </div>
+                </div>
+            </div>
+
+            <div class="prop-divider"></div>
+
+            <div class="mrm-prop-row-flex">
+                <span class="mrm-prop-row-label" data-mrm="rename.extFilter" data-mrm-title="rename.ttExt">扩展名过滤</span>
+                <div class="mrm-prop-row-content">
+                    <ui-input id="rn-ext-filter" data-mrm-ph="rename.phExt"></ui-input>
+                </div>
+            </div>
+            <div class="row-flex">
+                <span class="row-label" data-mrm="rename.subdir">递归子目录</span>
+                <ui-checkbox id="rn-recursive" value="true" checked></ui-checkbox>
+            </div>
+            <div class="row-flex">
+                <span class="row-label" data-mrm="rename.syncFilenameRefs" data-mrm-title="rename.ttSyncFilenameRefs">同步替换其它文件中的文件名引用</span>
+                <ui-checkbox id="rn-sync-filename-refs" value="true" checked></ui-checkbox>
+            </div>
+
+            <div class="action-row">
+                <button class="btn" id="btn-rn-preview" data-mrm="rename.btnPreview">🔍 预览</button>
+                <button class="btn btn-primary" id="btn-rn-run" data-mrm="rename.btnRun">▶ 执行批量改名</button>
+            </div>
+
+            <div id="rn-preview-box" class="preview-box hidden"></div>
+        </details>
+
+        <!-- ══ 2. 目录改名 ════════════════════════════════════════════ -->
+        <details class="mrm-section" style="--mrm-section-title:#f5a524">
+            <summary class="mrm-section-summary" data-mrm="folder.summary">② 修改资源目录名称</summary>
+            <div id="mrm-folder-tip" class="section-tip" data-mrm="folder.tip" data-mrm-html>对&quot;目标目录&quot;整体重命名。同级若已存在同名目录将失败。<code>.meta</code> 同步迁移。</div>
+
+            <div class="mrm-prop-row-flex">
+                <span class="mrm-prop-row-label" data-mrm="folder.newName">新目录名</span>
+                <div class="mrm-prop-row-content">
+                    <ui-input id="fr-new-name" data-mrm-ph="folder.phName"></ui-input>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button class="btn btn-primary" id="btn-fr-run" data-mrm="folder.btnRun">▶ 执行目录改名</button>
+            </div>
+        </details>
+
+        <!-- ══ 3. UUID 修改 ═══════════════════════════════════════════ -->
+        <details class="mrm-section" style="--mrm-section-title:#f5a524">
+            <summary class="mrm-section-summary" data-mrm="uuid.summary">③ 修改资源 UUID</summary>
+            <div id="mrm-uuid-tip-main" class="section-tip" data-mrm="uuid.tipMain" data-mrm-html>支持两种策略：<strong>随机 v4</strong>（默认，每次不同）与 <strong>主盐确定性 v4</strong>（与插件 confuse-co 的「AST 构建主盐」同源：同一套证书 / 产品名 / 版本 / 构建随机数 ⇒ 同一旧 UUID 总是映射到同一新 UUID）。均会与项目内已有 UUID 去重。默认同步替换项目中 <code>.fire / .prefab / .anim / .material / .json / .meta</code> 等文本资源里的引用（Creator 2.x 场景为 <code>.fire</code>）。</div>
+            <div id="mrm-uuid-call-warn" class="callout callout-warn" data-mrm="uuid.callWarn" data-mrm-html>⚠️ UUID 修改<strong>不可逆</strong>，强烈建议操作前提交 Git / 做好备份；操作完成后请重启编辑器或刷新资源数据库。</div>
+            <div id="mrm-uuid-call-info" class="callout callout-info" data-mrm="uuid.callInfo" data-mrm-html>✅ 引用扫描含 <strong>.fire（场景）/ .prefab / .anim（AnimationClip）</strong> 及 <code>.json / .effect / .meta</code> 等常见文本资源；未知扩展名会再按内容是否像文本做判断。目录模式下「通用设置」中的路径 / 后缀过滤会作用于待改 <code>.meta</code> 列表；<strong>单资源</strong>直选时仍会改该资源 UUID，但<strong>引用替换</strong>仍遵守过滤（例如跳过 <code>.json</code> 内替换）。<br>下方可勾选是否在同步引用时<strong>包含</strong> <code>settings/</code> 与 <code>profiles/</code>（Build、包体与发布相关）。<br><strong>说明</strong>：若整库递归改 UUID 后出现异常，可先 Git 还原；可尝试仅选子目录、暂时关闭「同步替换引用」或取消「含 settings / profiles」以缩小影响再试。</div>
+
+            <div class="mrm-prop-row-flex">
+                <span class="mrm-prop-row-label" data-mrm="uuid.labelScope">作用范围</span>
+                <div class="mrm-prop-row-content">
+                    <ui-select id="uuid-scope">
+                        <option value="single" data-mrm="shared.scopeSingle">🎯 单个资源</option>
+                        <option value="dir-flat" data-mrm="shared.scopeDirFlat">📂 目录下（不递归）</option>
+                        <option value="dir-all" data-mrm="shared.scopeDirAll">📁 目录下（递归全部）</option>
+                    </ui-select>
+                </div>
+            </div>
+
+            <div class="mrm-prop-row-flex">
+                <span class="mrm-prop-row-label" data-mrm="uuid.labelGen" data-mrm-title="uuid.ttGen">UUID 生成策略</span>
+                <div class="mrm-prop-row-content">
+                    <ui-select id="uuid-gen-mode">
+                        <option value="random-v4" data-mrm="uuid.optRand">随机 v4（默认）</option>
+                        <option value="salt-v4" data-mrm="uuid.optSalt">主盐确定性 v4（confuse-co 同源）</option>
+                    </ui-select>
+                </div>
+            </div>
+
+            <div id="uuid-salt-fields" class="hidden">
+                <div id="mrm-uuid-salt-tip" class="section-tip" data-mrm="uuid.saltTip" data-mrm-html>填写与 confuse-co 相同的盐材料；默认合并项目内 <code>.confuse-co/obfuscate-secrets.json</code> 或根目录 <code>obfuscate-secrets.json</code>（若存在）。环境变量 <code>CONFUSE_CO_CI_SECRET</code> 与文件内 <code>ciSecret</code> 参与主盐的方式与 confuse-co 一致。</div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="uuid.saltXml">Builder 主盐 XML</span>
+                    <div class="mrm-prop-row-content row-flex mrm-inline-field-1btn">
+                        <input type="file" id="uuid-salt-xml-input" accept=".xml,application/xml,text/xml" style="display:none" />
+                        <span id="uuid-salt-xml-name" class="grow" style="font-size:11px;opacity:.85;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+                        <button class="btn btn-mini" id="btn-uuid-salt-xml" type="button" data-mrm="uuid.saltXmlBtn">选择 XML…</button>
+                    </div>
+                </div>
+                <div id="mrm-uuid-salt-xml-tip" class="section-tip" style="font-size:11px;margin-bottom:4px" data-mrm="uuid.saltXmlTip" data-mrm-html></div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="uuid.cert">证书 .cer 路径</span>
+                    <div class="mrm-prop-row-content row-flex mrm-inline-field-1btn">
+                        <ui-input id="uuid-salt-cer" class="grow" data-mrm-ph="uuid.phCert"></ui-input>
+                        <button class="btn btn-mini" id="btn-uuid-pick-cer" data-mrm="uuid.pickCer">选文件</button>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="uuid.product">产品名</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="uuid-salt-product" placeholder="saltProductName"></ui-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="uuid.appVer">应用版本</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="uuid-salt-version" placeholder="saltAppVersion"></ui-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="uuid.productUuid" data-mrm-title="uuid.ttProductUuid">产品 UUID</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="uuid-salt-product-uuid" placeholder="saltProductUuid"></ui-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" data-mrm="uuid.platform" data-mrm-title="uuid.ttPlatform">平台类型</span>
+                    <div class="mrm-prop-row-content">
+                        <ui-input id="uuid-salt-platform" data-mrm-ph="uuid.phPlatform"></ui-input>
+                    </div>
+                </div>
+                <div class="mrm-prop-row-flex">
+                    <span class="mrm-prop-row-label" id="uuid-salt-nonce-label" data-mrm="uuid.buildNonce">构建随机数</span>
+                    <div class="mrm-prop-row-content row-flex">
+                        <ui-input id="uuid-salt-nonce" class="grow" data-mrm-ph="uuid.phNonce"></ui-input>
+                        <span class="row-label" data-mrm="uuid.randHex" data-mrm-title="uuid.titleRandHex" style="margin-left:8px;">随机 hex</span>
+                        <ui-checkbox id="uuid-salt-nonce-random" value="false"></ui-checkbox>
+                    </div>
+                </div>
+                <div class="row-flex">
+                    <span class="row-label" data-mrm="uuid.mergeObf" data-mrm-title="uuid.titleMerge">合并 obfuscate-secrets.json</span>
+                    <ui-checkbox id="uuid-merge-secrets" value="true"></ui-checkbox>
+                </div>
+            </div>
+
+            <div class="mrm-prop-row-flex mrm-path-target-row">
+                <span class="mrm-prop-row-label" data-mrm="uuid.target" data-mrm-title="uuid.ttTarget">目标路径</span>
+                <div class="mrm-prop-row-content row-flex">
+                    <div class="mrm-path-target-wrap">
+                        <ui-input id="uuid-target" class="grow" data-mrm-ph="uuid.phTarget"></ui-input>
+                    </div>
+                    <button class="btn btn-mini" id="btn-uuid-pick-file" data-mrm="uuid.pickFile">选文件</button>
+                    <button class="btn btn-mini" id="btn-uuid-pick-dir" data-mrm="uuid.pickDir">选目录</button>
+                </div>
+            </div>
+
+            <div class="row-flex">
+                <span class="row-label" data-mrm="uuid.syncRef">同步替换项目中引用（推荐）</span>
+                <ui-checkbox id="uuid-update-refs" value="true" checked></ui-checkbox>
+            </div>
+            <div class="row-flex">
+                <span class="row-label" data-mrm="uuid.incFolder" data-mrm-title="uuid.titleFolder">更改目录 UUID（含文件夹 .meta）</span>
+                <ui-checkbox id="uuid-include-dir-uuid" value="false"></ui-checkbox>
+            </div>
+            <div class="row-flex">
+                <span class="row-label" data-mrm="uuid.incSp" data-mrm-title="uuid.titleSp">引用替换时含 settings</span>
+                <ui-checkbox id="uuid-include-sp" value="true" checked></ui-checkbox>
+            </div>
+
+            <div class="action-row">
+                <button class="btn btn-primary" id="btn-uuid-run" data-mrm="uuid.btnRun">▶ 执行 UUID 修改</button>
+            </div>
+        </details>
+
+        <!-- ══ 4. MD5 修改 ════════════════════════════════════════════ -->
+        <details class="mrm-section" style="--mrm-section-title:#f5a524">
+            <summary class="mrm-section-summary" data-mrm="md5.summary">④ 修改资源 MD5</summary>
+            <div id="mrm-md5-tips" class="section-tip" data-mrm="md5.tips" data-mrm-html>两种策略：<br>• <strong>bump-meta-ver</strong>：仅修改 <code>.meta</code> 的 <code>ver</code> 字段，让 Cocos 构建产物 md5 变更（推荐）<br>• <strong>touch-content</strong>：在资源文件末尾追加数据，直接改变物理 md5（可能影响严格解析器）<br>• <strong>both</strong>：同时修改</div>
+
+            <div class="mrm-prop-row-flex">
+                <span class="mrm-prop-row-label" data-mrm="uuid.labelScope">作用范围</span>
+                <div class="mrm-prop-row-content">
+                    <ui-select id="md5-scope">
+                        <option value="single" data-mrm="shared.scopeSingle">🎯 单个资源</option>
+                        <option value="dir-flat" data-mrm="shared.scopeDirFlat">📂 目录下（不递归）</option>
+                        <option value="dir-all" data-mrm="shared.scopeDirAll">📁 目录下（递归全部）</option>
+                    </ui-select>
+                </div>
+            </div>
+
+            <div class="mrm-prop-row-flex">
+                <span class="mrm-prop-row-label" data-mrm="md5.labelMode">修改方式</span>
+                <div class="mrm-prop-row-content">
+                    <ui-select id="md5-mode">
+                        <option value="both" data-mrm="md5.optBoth">⚙️ both（两者都做）</option>
+                        <option value="bump-meta-ver" data-mrm="md5.optBump">🧾 bump-meta-ver（仅改 .meta.ver）</option>
+                        <option value="touch-content" data-mrm="md5.optTouch">🧬 touch-content（追加字节）</option>
+                    </ui-select>
+                </div>
+            </div>
+
+            <div class="mrm-prop-row-flex">
+                <span class="mrm-prop-row-label" data-mrm="md5.ext" data-mrm-title="md5.ttExt">扩展名过滤</span>
+                <div class="mrm-prop-row-content">
+                    <ui-input id="md5-ext-filter" data-mrm-ph="md5.phExt"></ui-input>
+                </div>
+            </div>
+
+            <div class="mrm-prop-row-flex mrm-path-target-row">
+                <span class="mrm-prop-row-label" data-mrm="md5.target">目标路径</span>
+                <div class="mrm-prop-row-content row-flex">
+                    <div class="mrm-path-target-wrap">
+                        <ui-input id="md5-target" class="grow" data-mrm-ph="md5.phTarget"></ui-input>
+                    </div>
+                    <button class="btn btn-mini" id="btn-md5-pick-file" data-mrm="md5.pickF">选文件</button>
+                    <button class="btn btn-mini" id="btn-md5-pick-dir" data-mrm="md5.pickD">选目录</button>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button class="btn btn-primary" id="btn-md5-run" data-mrm="md5.btnRun">▶ 执行 MD5 修改</button>
+            </div>
+        </details>
+
+        <!-- ══ 结果输出 ═══════════════════════════════════════════════ -->
+        <details class="mrm-section" open style="--mrm-section-title:#5b8dd9">
+            <summary class="mrm-section-summary" data-mrm="result.summary">执行结果</summary>
+            <div id="result-box" class="result-box"></div>
+            <div class="action-row">
+                <button class="btn btn-mini" id="btn-clear-result" data-mrm="result.btnClear">清空</button>
+            </div>
+        </details>
+
+    </div><!-- /panel-body -->
+
+    <div class="panel-footer">
+        <span class="footer-info" data-mrm="footer.tag">动态资源修改器 · Cocos Creator 2.x</span>
+    </div>
+
+</div>

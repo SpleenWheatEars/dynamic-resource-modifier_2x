@@ -1,0 +1,80 @@
+{
+    "package_version": 2,
+    "version": "3.3.1",
+    "name": "dynamic-resource-modifier_2x",
+    "title": "动态资源修改器",
+    "description": "Cocos Creator 2.x 资源批量修改工具：改名、改目录名、换 UUID、换 MD5",
+    "author": "小肥膘",
+    "license": "MIT",
+    "main": "./dist/main.js",
+    "editor": ">=2.4.0",
+    "panel": {
+        "main": "dist/panels/default/index.js",
+        "type": "dockable",
+        "title": "动态资源修改器",
+        "width": 610,
+        "height": 1120,
+        "min-width": 530,
+        "min-height": 720
+    },
+    "contributions": {
+        "menu": [
+            {
+                "path": "i18n:menu.project",
+                "label": "动态资源修改器",
+                "message": "open-panel",
+                "group": "build",
+                "order": -95
+            }
+        ],
+        "messages": {
+            "open-panel": {
+                "methods": ["openPanel"]
+            },
+            "run-batch-rename": {
+                "methods": ["runBatchRename"]
+            },
+            "run-folder-rename": {
+                "methods": ["runFolderRename"]
+            },
+            "run-uuid-modify": {
+                "methods": ["runUuidModify"]
+            },
+            "run-md5-modify": {
+                "methods": ["runMd5Modify"]
+            },
+            "preview-batch-rename": {
+                "methods": ["previewBatchRename"]
+            },
+            "pick-directory": {
+                "methods": ["pickDirectory"]
+            },
+            "pick-file": {
+                "methods": ["pickFile"]
+            },
+            "get-default-directory": {
+                "methods": ["getDefaultDirectory"]
+            },
+            "get-mrm-locale": {
+                "methods": ["getMrmLocale"]
+            },
+            "get-panel-version": {
+                "methods": ["getPanelVersion"]
+            },
+            "append-result-log": {
+                "methods": ["appendResultLog"]
+            },
+            "enrich-salt-mainsalt-sibling": {
+                "methods": ["enrichSaltMainsaltSibling"]
+            }
+        }
+    },
+    "scripts": {
+        "build": "tsc -p .",
+        "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+    },
+    "devDependencies": {
+        "@types/node": "^18.0.0",
+        "typescript": "^5.0.0"
+    }
+}
